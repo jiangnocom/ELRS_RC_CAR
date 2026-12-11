@@ -73,9 +73,9 @@ static uint8_t unlocked = 0; // 0=锁定，1=解锁
 /* USER CODE END 0 */
 
 /**
- * @brief  The application entry point.
- * @retval int
- */
+  * @brief  The application entry point.
+  * @retval int
+  */
 int main(void)
 {
 
@@ -114,6 +114,7 @@ int main(void)
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+  int n = 0;
   while (1)
   {
     if (CRSF_ParseFrame())
@@ -133,7 +134,7 @@ int main(void)
       uint8_t direction = (CRSF_Ch[7] < 992u) ? 0 : 1; // CH4 < 992u 为前进，>= 992u 为后退
       uint8_t angle = (uint8_t)Map_Range(CRSF_Ch[0], 182u, 992u, 1808u, 0u, 180u);
 
-      // sprintf(crsf_log, "CH1:%04u\r\n", speed);
+      // sprintf(crsf_log, "CH1:%04u\r\n", n);
       // HAL_UART_Transmit(&huart2, (uint8_t *)crsf_log, strlen(crsf_log), HAL_MAX_DELAY);
       if (CRSF_Ch[4] < 992u) // CH6 低档 = 上锁
       {
@@ -160,8 +161,9 @@ int main(void)
         Motor_SetSpeed(0, 0);
       }
     }
-
-    // Servo_SetAngle(150);
+    // __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, 1500);
+    // // n+=1;
+    // Servo_SetAngle(180);
     // Motor_SetSpeed(15, 0);
     // HAL_Delay(1000);
     // Motor_SetSpeed(0, 0);
@@ -175,17 +177,17 @@ int main(void)
 }
 
 /**
- * @brief System Clock Configuration
- * @retval None
- */
+  * @brief System Clock Configuration
+  * @retval None
+  */
 void SystemClock_Config(void)
 {
   RCC_OscInitTypeDef RCC_OscInitStruct = {0};
   RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
 
   /** Initializes the RCC Oscillators according to the specified parameters
-   * in the RCC_OscInitTypeDef structure.
-   */
+  * in the RCC_OscInitTypeDef structure.
+  */
   RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
   RCC_OscInitStruct.HSEState = RCC_HSE_ON;
   RCC_OscInitStruct.HSEPredivValue = RCC_HSE_PREDIV_DIV1;
@@ -199,8 +201,9 @@ void SystemClock_Config(void)
   }
 
   /** Initializes the CPU, AHB and APB buses clocks
-   */
-  RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2;
+  */
+  RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
+                              |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2;
   RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV2;
@@ -229,7 +232,7 @@ void Motor_SetSpeed(uint8_t speed, uint8_t direction)
 
 void Servo_SetAngle(uint16_t angle)
 {
-  uint16_t pulse_width = 1000 + ((angle * 1000) / 180);
+  uint16_t pulse_width = 1000 + (((180-angle) * 1000) / 180);
   __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, pulse_width);
 }
 
@@ -275,9 +278,9 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 /* USER CODE END 4 */
 
 /**
- * @brief  This function is executed in case of error occurrence.
- * @retval None
- */
+  * @brief  This function is executed in case of error occurrence.
+  * @retval None
+  */
 void Error_Handler(void)
 {
   /* USER CODE BEGIN Error_Handler_Debug */
@@ -290,12 +293,12 @@ void Error_Handler(void)
 }
 #ifdef USE_FULL_ASSERT
 /**
- * @brief  Reports the name of the source file and the source line number
- *         where the assert_param error has occurred.
- * @param  file: pointer to the source file name
- * @param  line: assert_param error line source number
- * @retval None
- */
+  * @brief  Reports the name of the source file and the source line number
+  *         where the assert_param error has occurred.
+  * @param  file: pointer to the source file name
+  * @param  line: assert_param error line source number
+  * @retval None
+  */
 void assert_failed(uint8_t *file, uint32_t line)
 {
   /* USER CODE BEGIN 6 */
