@@ -56,6 +56,11 @@ void SystemClock_Config(void);
 void Motor_SetSpeed(uint8_t speed, uint8_t direction);
 void Servo_SetAngle(uint16_t angle);
 
+/* 通用两段线性映射：以中位为基准，把输入 [in_min, in_max] 映射到输出 [out_min, out_max]，
+   中位 in_mid 对应输出中值 (out_min+out_max)/2 */
+uint16_t Map_Range(uint16_t input, uint16_t in_min, uint16_t in_mid, uint16_t in_max,
+                   uint16_t out_min, uint16_t out_max);
+
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -63,6 +68,7 @@ void Servo_SetAngle(uint16_t angle);
 uint8_t uart1_rx_byte;
 uint8_t uart2_rx_byte;
 char crsf_log[160];
+static uint8_t unlocked = 0; // 0=锁定，1=解锁
 
 /* USER CODE END 0 */
 
@@ -113,15 +119,46 @@ int main(void)
     if (CRSF_ParseFrame())
     {
       /* 解析到新帧，打印全部 16 个通道值 */
-      sprintf(crsf_log, "CH1:%04u CH2:%04u CH3:%04u CH4:%04u "
-                        "CH5:%04u CH6:%04u CH7:%04u CH8:%04u "
-                        "CH9:%04u CH10:%04u CH11:%04u CH12:%04u "
-                        "CH13:%04u CH14:%04u CH15:%04u CH16:%04u\r\n",
-              CRSF_Ch[0], CRSF_Ch[1], CRSF_Ch[2], CRSF_Ch[3],
-              CRSF_Ch[4], CRSF_Ch[5], CRSF_Ch[6], CRSF_Ch[7],
-              CRSF_Ch[8], CRSF_Ch[9], CRSF_Ch[10], CRSF_Ch[11],
-              CRSF_Ch[12], CRSF_Ch[13], CRSF_Ch[14], CRSF_Ch[15]);
-      HAL_UART_Transmit(&huart2, (uint8_t *)crsf_log, strlen(crsf_log), HAL_MAX_DELAY);
+      // sprintf(crsf_log, "CH1:%04u CH2:%04u CH3:%04u CH4:%04u "
+      //                   "CH5:%04u CH6:%04u CH7:%04u CH8:%04u "
+      //                   "CH9:%04u CH10:%04u CH11:%04u CH12:%04u "
+      //                   "CH13:%04u CH14:%04u CH15:%04u CH16:%04u\r\n",
+      //         CRSF_Ch[0], CRSF_Ch[1], CRSF_Ch[2], CRSF_Ch[3],
+      //         CRSF_Ch[4], CRSF_Ch[5], CRSF_Ch[6], CRSF_Ch[7],
+      //         CRSF_Ch[8], CRSF_Ch[9], CRSF_Ch[10], CRSF_Ch[11],
+      //         CRSF_Ch[12], CRSF_Ch[13], CRSF_Ch[14], CRSF_Ch[15]);
+      // HAL_UART_Transmit(&huart2, (uint8_t *)crsf_log, strlen(crsf_log), HAL_MAX_DELAY);
+
+      uint8_t speed = (uint8_t)Map_Range(CRSF_Ch[2], 174u, 992u, 1810u, 0u, 100u);
+      uint8_t direction = (CRSF_Ch[7] < 992u) ? 0 : 1; // CH4 < 992u 为前进，>= 992u 为后退
+      uint8_t angle = (uint8_t)Map_Range(CRSF_Ch[0], 182u, 992u, 1808u, 0u, 180u);
+
+      // sprintf(crsf_log, "CH1:%04u\r\n", speed);
+      // HAL_UART_Transmit(&huart2, (uint8_t *)crsf_log, strlen(crsf_log), HAL_MAX_DELAY);
+      if (CRSF_Ch[4] < 992u) // CH6 低档 = 上锁
+      {
+        unlocked = 0;
+        Motor_SetSpeed(0, 0);
+      }
+      else if (CRSF_Ch[4] > 992u) // CH6 高档 = 解锁
+      {
+        /* 只有油门为 0 时才允许从“锁定”变“解锁” */
+        if (!unlocked && speed == 0)
+        {
+          unlocked = 1;
+        }
+        /* 已解锁状态保持，不因 speed>0 而锁上 */
+      }
+      Servo_SetAngle(angle);
+      if (unlocked)
+      {
+        uint8_t speed = (uint8_t)Map_Range(CRSF_Ch[2], 174u, 992u, 1810u, 0u, 100u);
+        Motor_SetSpeed(speed, direction);
+      }
+      else
+      {
+        Motor_SetSpeed(0, 0);
+      }
     }
 
     // Servo_SetAngle(150);
@@ -194,6 +231,37 @@ void Servo_SetAngle(uint16_t angle)
 {
   uint16_t pulse_width = 1000 + ((angle * 1000) / 180);
   __HAL_TIM_SET_COMPARE(&htim3, TIM_CHANNEL_1, pulse_width);
+}
+
+/**
+ * @brief 通用两段线性映射：以中位为基准
+ * @param input   待映射值
+ * @param in_min  输入下限
+ * @param in_mid  输入中位（对应输出中值）
+ * @param in_max  输入上限
+ * @param out_min 输出下限
+ * @param out_max 输出上限
+ * @return 映射后的值（钳位在 [out_min, out_max]）
+ */
+uint16_t Map_Range(uint16_t input, uint16_t in_min, uint16_t in_mid, uint16_t in_max,
+                   uint16_t out_min, uint16_t out_max)
+{
+  uint32_t out_mid = ((uint32_t)out_min + out_max) / 2u; /* 输出中值 */
+
+  /* 低于中位：由 [in_min, in_mid] 映射到 [out_min, out_mid] */
+  if (input <= in_mid)
+  {
+    if (input <= in_min)
+      return out_min;
+    return (uint16_t)(out_min + (uint32_t)(input - in_min) * (out_mid - out_min) / (uint32_t)(in_mid - in_min));
+  }
+  /* 高于中位：由 [in_mid, in_max] 映射到 [out_mid, out_max] */
+  else
+  {
+    if (input >= in_max)
+      return out_max;
+    return (uint16_t)(out_mid + (uint32_t)(input - in_mid) * (out_max - out_mid) / (uint32_t)(in_max - in_mid));
+  }
 }
 
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
