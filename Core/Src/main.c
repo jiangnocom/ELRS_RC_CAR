@@ -66,9 +66,10 @@ uint16_t Map_Range(uint16_t input, uint16_t in_min, uint16_t in_mid, uint16_t in
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 uint8_t uart1_rx_byte;
-uint8_t uart2_rx_byte;
+uint8_t uart2_rx_byte;  
 char crsf_log[160];
 static uint8_t unlocked = 0; // 0=锁定，1=解锁
+int angle_offset = 3; // 舵机角度偏移量，单位：度
 
 /* USER CODE END 0 */
 
@@ -114,7 +115,6 @@ int main(void)
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-  int n = 0;
   while (1)
   {
     if (CRSF_ParseFrame())
@@ -150,7 +150,7 @@ int main(void)
         }
         /* 已解锁状态保持，不因 speed>0 而锁上 */
       }
-      Servo_SetAngle(angle);
+      Servo_SetAngle(angle+angle_offset);
       if (unlocked)
       {
         uint8_t speed = (uint8_t)Map_Range(CRSF_Ch[2], 174u, 992u, 1810u, 0u, 100u);

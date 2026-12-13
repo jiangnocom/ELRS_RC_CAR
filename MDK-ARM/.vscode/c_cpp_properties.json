@@ -3,16 +3,16 @@
         {
             "name": "01_GPIO_KEY_LED",
             "includePath": [
-                "c:\\Users\\27877\\Desktop\\01_GPIO_KEY_LED\\Core\\Inc",
-                "C:\\Users\\27877\\STM32Cube\\Repository\\STM32Cube_FW_F1_V1.8.7\\Drivers\\STM32F1xx_HAL_Driver\\Inc\\Legacy",
-                "C:\\Users\\27877\\STM32Cube\\Repository\\STM32Cube_FW_F1_V1.8.7\\Drivers\\STM32F1xx_HAL_Driver\\Inc",
-                "C:\\Users\\27877\\STM32Cube\\Repository\\STM32Cube_FW_F1_V1.8.7\\Drivers\\CMSIS\\Device\\ST\\STM32F1xx\\Include",
-                "C:\\Users\\27877\\STM32Cube\\Repository\\STM32Cube_FW_F1_V1.8.7\\Drivers\\CMSIS\\Include",
+                "c:\\Users\\27877\\Desktop\\DRV8701\\Core\\Inc",
+                "c:\\Users\\27877\\Desktop\\DRV8701\\Drivers\\STM32F1xx_HAL_Driver\\Inc\\Legacy",
+                "c:\\Users\\27877\\Desktop\\DRV8701\\Drivers\\STM32F1xx_HAL_Driver\\Inc",
+                "c:\\Users\\27877\\Desktop\\DRV8701\\Drivers\\CMSIS\\Device\\ST\\STM32F1xx\\Include",
+                "c:\\Users\\27877\\Desktop\\DRV8701\\Drivers\\CMSIS\\Include",
                 "D:\\Keil_v5\\ARM\\ARMCC\\include",
                 "D:\\Keil_v5\\ARM\\ARMCC\\include\\rw",
-                "c:\\Users\\27877\\Desktop\\01_GPIO_KEY_LED\\MDK-ARM",
-                "c:\\Users\\27877\\Desktop\\01_GPIO_KEY_LED\\Core\\Src",
-                "C:\\Users\\27877\\STM32Cube\\Repository\\STM32Cube_FW_F1_V1.8.7\\Drivers\\STM32F1xx_HAL_Driver\\Src"
+                "c:\\Users\\27877\\Desktop\\DRV8701\\MDK-ARM",
+                "c:\\Users\\27877\\Desktop\\DRV8701\\Core\\Src",
+                "c:\\Users\\27877\\Desktop\\DRV8701\\Drivers\\STM32F1xx_HAL_Driver\\Src"
             ],
             "defines": [
                 "USE_HAL_DRIVER",
